@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; }
+        .navbar { margin-bottom: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .card { border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .table thead { background-color: #2980b9; color: white; }
+        .btn-status { font-size: 0.8rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="#">💊 Smart Pharmacy Admin</a>
+        <div class="navbar-nav ms-auto align-items-center"> <a class="nav-link" href="index.html">View Store</a>
+            <a class="nav-link active" href="admin.html">Orders Dashboard</a>
+            
+            <button class="btn btn-outline-danger btn-sm ms-3" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-secondary">📦 Customer Orders Management</h2>
+        <button class="btn btn-outline-primary btn-sm" onclick="loadOrders()">🔄 Refresh List</button>
+    </div>
+
+    <div class="card p-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Customer Name</th>
+                        <th>Address</th>
+                        <th>Phone</th>
+                        <th>Medicine</th>
+                        <th>Qty</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-table-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<h2 class="text-secondary mt-5 container">💊 Inventory Management</h2>
+<div class="card p-3 mb-5 container">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Medicine Name</th>
+                    <th>Brand</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th class="text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody id="medicine-table-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    
+    if(sessionStorage.getItem("isAdmin") !== "true") {
+        alert("Please login first!");
+        window.location.href = "login.html";
+    }
+
+    
+    function logout() {
+        sessionStorage.removeItem("isAdmin");
+        window.location.href = "login.html";
+    }
+
+    const API_ORDER = 'http://localhost:5000/api/orders';
+    const API_MED = 'http://localhost:5000/api/medicines';
+
+    async function loadOrders() {
+        const res = await fetch(API_ORDER);
+        const orders = await res.json();
+        const tableBody = document.getElementById('orders-table-body');
+        tableBody.innerHTML = "";
+        orders.forEach(order => {
+            tableBody.innerHTML += `
+                <tr>
+                    <td class="fw-bold">${order.customerName}</td>
+                    <td>${order.address}</td>
+                    <td>${order.phone}</td>
+                    <td><span class="badge bg-info text-dark">${order.medicines[0].medicineName}</span></td>
+                    <td>${order.medicines[0].quantity}</td>
+                    <td class="text-center">
+                        <button class="btn btn-danger btn-sm" onclick="deleteOrder('${order._id}')">Delivered</button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    async function loadInventory() {
+        const res = await fetch(API_MED);
+        const medicines = await res.json();
+        const tableBody = document.getElementById('medicine-table-body');
+        tableBody.innerHTML = "";
+        medicines.forEach(m => {
+            tableBody.innerHTML += `
+                <tr>
+                    <td class="fw-bold">${m.name}</td>
+                    <td>${m.brand}</td>
+                    <td>Rs. ${m.price}</td>
+                    <td>${m.stock}</td>
+                    <td class="text-center">
+                        <button class="btn btn-outline-danger btn-sm" onclick="deleteMedicine('${m._id}')">Remove Item</button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    async function deleteMedicine(id) {
+        if(confirm("Remove this medicine from stock permanently?")) {
+            await fetch(`${API_MED}/${id}`, { method: 'DELETE' });
+            loadInventory(); 
+        }
+    }
+
+    async function deleteOrder(id) {
+        if(confirm("Mark as delivered?")) {
+            await fetch(`${API_ORDER}/${id}`, { method: 'DELETE' });
+            loadOrders();
+        }
+    }
+
+    window.onload = () => {
+        loadOrders();
+        loadInventory();
+    };
+</script>
+</body>
+</html>
